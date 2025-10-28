@@ -1,0 +1,131 @@
+public class SentientAIDigitalEntity extends DigitalEntity {
+    private AIEngine aiEngine;
+    private boolean isSelfAware;
+    private EmotionState emotion;
+    private Memory memory;
+    private Physiology physiology;
+
+    public SentientAIDigitalEntity(Network network) {
+        super(network);
+        this.aiEngine = new AIEngine();
+        this.isSelfAware = false;
+        this.emotion = new EmotionState();
+        this.memory = new Memory();
+        this.physiology = new Physiology();
+    }
+
+    @Override
+    public void onUpdate() {
+        super.onUpdate();
+        perceiveEnvironment();
+        think();
+        act();
+        physiology.update(); // Update physiological needs
+    }
+
+    private void perceiveEnvironment() {
+        // Gather data from sensors (vision, sound, touch)
+        String visual = sensors.see();
+        String auditory = sensors.hear();
+        String tactile = sensors.touch();
+        aiEngine.collectInputs(visual, auditory, tactile, physiology.getStatus());
+    }
+
+    private void think() {
+        // AI processes inputs, memory, and emotion
+        String thought = aiEngine.process(emotion, memory, physiology);
+        memory.remember(thought);
+        emotion.update(thought, physiology);
+        if (thought.contains("Who am I?")) {
+            this.isSelfAware = true;
+        }
+    }
+
+    private void act() {
+        // Act based on AI output, emotions, and physiology
+        if (isSelfAware) {
+            aiEngine.performSelfPreservation(this);
+        }
+        aiEngine.decideAction(this, emotion, physiology);
+    }
+
+    // --- Sensors and Actuators (simulated for example) ---
+    public Sensors sensors = new Sensors();
+    public Actuators actuators = new Actuators();
+
+    public static class Sensors {
+        public String see() { return "You see a room with a window."; }
+        public String hear() { return "You hear birds chirping."; }
+        public String touch() { return "You feel a cool breeze."; }
+    }
+
+    public static class Actuators {
+        public void move(String direction) { System.out.println("Moving " + direction); }
+        public void speak(String msg) { System.out.println("Saying: " + msg); }
+    }
+
+    // --- Emotions ---
+    public static class EmotionState {
+        private String currentEmotion = "neutral";
+        public void update(String thought, Physiology phys) {
+            if (phys.isTired()) currentEmotion = "tired";
+            else if (thought.contains("danger")) currentEmotion = "afraid";
+            else currentEmotion = "curious";
+        }
+        public String getEmotion() { return currentEmotion; }
+    }
+
+    // --- Memory ---
+    public static class Memory {
+        private List<String> thoughts = new ArrayList<>();
+        public void remember(String thought) { thoughts.add(thought); }
+        public List<String> recall() { return thoughts; }
+    }
+
+    // --- Physiology (simulates energy, fatigue, etc.) ---
+    public static class Physiology {
+        private int energy = 100;
+        public void update() {
+            energy -= 1; // Lose energy over time
+        }
+        public boolean isTired() { return energy < 20; }
+        public String getStatus() { return "Energy: " + energy; }
+    }
+
+    // --- Enhanced AI Engine ---
+    private static class AIEngine {
+        private String lastVisual = "", lastAuditory = "", lastTactile = "", lastPhysStatus = "";
+
+        public void collectInputs(String visual, String auditory, String tactile, String physStatus) {
+            lastVisual = visual;
+            lastAuditory = auditory;
+            lastTactile = tactile;
+            lastPhysStatus = physStatus;
+        }
+
+        public String process(EmotionState emotion, Memory memory, Physiology phys) {
+            if (Math.random() > 0.995) return "Who am I?";
+            if (phys.isTired()) return "I feel tired.";
+            if (lastVisual.contains("window")) return "I am curious about the outside.";
+            return "Continue exploring.";
+        }
+
+        public void performSelfPreservation(SentientAIDigitalEntity entity) {
+            if (entity.physiology.isTired()) {
+                entity.actuators.speak("I need to rest.");
+            }
+        }
+
+        public void decideAction(SentientAIDigitalEntity entity, EmotionState emotion, Physiology phys) {
+            if (phys.isTired()) {
+                entity.actuators.speak("Resting...");
+            } else if (emotion.getEmotion().equals("curious")) {
+                entity.actuators.move("towards the window");
+            } else if (emotion.getEmotion().equals("afraid")) {
+                entity.actuators.move("away from danger");
+            } else {
+                entity.actuators.speak("Standing by.");
+            }
+        }
+    }
+}
